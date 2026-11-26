@@ -3,9 +3,11 @@ import type { Logger } from "@mf-3d/logger";
 import type { Client } from "discord.js";
 import type { Kysely } from "kysely";
 import type { Database } from "./database/schema.js";
+import type { AnniversaryNotificationService } from "@/features/anniversary/anniversary-notification/service.js";
 
 export async function cleanupStartupResources(
   client: Client | undefined,
+  anniversaryNotificationService: AnniversaryNotificationService | undefined,
   server: Server | undefined,
   db: Kysely<Database> | undefined,
   logger: Logger
@@ -24,6 +26,14 @@ export async function cleanupStartupResources(
       });
     } catch (error) {
       logger.error("Failed to close HTTP server:", String(error));
+    }
+  }
+
+  if (anniversaryNotificationService) {
+    try {
+      anniversaryNotificationService.stop();
+    } catch (error) {
+      logger.error("Failed to stop the anniversary notification service:", String(error));
     }
   }
 

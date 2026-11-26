@@ -16,6 +16,9 @@ import { registerMessageCreateEvent } from "@/events/messageCreate.js";
 
 import { AboutCommand } from "@/features/about/command.js";
 import { AboutUseCase } from "@/features/about/usecase.js";
+import { AnniversaryRepository } from "@/features/anniversary/anniversary/repository.js";
+import { AnniversaryNotificationService } from "@/features/anniversary/anniversary-notification/service.js";
+import { AnniversaryNotificationLogRepository } from "@/features/anniversary/anniversary-notification-log/repository.js";
 import { GuildOnboardingService } from "@/features/guildOnboarding/service.js";
 import { GuildOnBoardingUseCase } from "@/features/guildOnboarding/usecase.js";
 import { PingCommand } from "@/features/ping/command.js";
@@ -41,20 +44,24 @@ export async function bootstrap() {
 
   let db: Kysely<Database> | undefined;
   let client: Client | undefined;
+  let anniversaryNotificationService: AnniversaryNotificationService | undefined;
   let server: Server | undefined;
 
   try {
     db = await setupDatabase(envConfig.databaseUrl, logger);
-    client = await setupBot(logger, envConfig, startTime, db);
+    const botResources = await setupBot(logger, envConfig, startTime, db);
     server = await setupServer(logger, envConfig);
 
-    registerShutdownHandler(client, server, db, logger);
+    client = botResources.client;
+    anniversaryNotificationService = botResources.anniversaryNotificationService;
+
+    registerShutdownHandler(client, anniversaryNotificationService, server, db, logger);
 
     logger.info(`Bot setup complete!`);
   } catch (error) {
     logger.error("Bot setup failed:", String(error));
 
-    await cleanupStartupResources(client, server, db, logger);
+    await cleanupStartupResources(client, anniversaryNotificationService, server, db, logger);
 
     logger.error(`Bot setup failed!`);
 
@@ -67,10 +74,20 @@ async function setupBot(
   envConfig: EnvConfig,
   startTime: Date,
   database: Kysely<Database>
-): Promise<Client> {
+): Promise<{ client: Client; anniversaryNotificationService: AnniversaryNotificationService }> {
   logger.info("💭 Setting up the bot...");
 
   const client = createClient();
+
+  // 記念日通知
+  const anniversaryRepository = await AnniversaryRepository.create();
+  const anniversaryNotificationLogRepository = new AnniversaryNotificationLogRepository(database);
+  const anniversaryNotificationService = new AnniversaryNotificationService(
+    client,
+    anniversaryRepository,
+    anniversaryNotificationLogRepository,
+    logger
+  );
 
   // コマンド
   const aboutUseCase = new AboutUseCase(
@@ -117,7 +134,10 @@ async function setupBot(
     throw error;
   }
 
-  return client;
+  return {
+    client,
+    anniversaryNotificationService,
+  }
 }
 
 async function setupServer(logger: Logger, envConfig: EnvConfig): Promise<Server> {

@@ -3,6 +3,7 @@ import type { Logger } from "@mf-3d/logger";
 import type { Client } from "discord.js";
 import type { Kysely } from "kysely";
 import { describe, it, expect, vi, afterEach } from "vitest";
+import type { AnniversaryNotificationService } from "../features/anniversary/anniversary-notification/service.js";
 import type { Database } from "./database/schema.js";
 import { registerShutdownHandler } from "./shutdown-handler.js";
 
@@ -21,6 +22,10 @@ describe("registerShutdownHandler", () => {
       destroy: vi.fn(),
     } as unknown as Client;
 
+    const anniversaryNotificationService = {
+      stop: vi.fn(),
+    } as unknown as AnniversaryNotificationService;
+
     const server = {
       close: vi.fn((callback) => callback()),
     } as unknown as Server;
@@ -34,7 +39,7 @@ describe("registerShutdownHandler", () => {
       error: vi.fn(),
     } as unknown as Logger;
 
-    registerShutdownHandler(client, server, db, logger);
+    registerShutdownHandler(client, anniversaryNotificationService, server, db, logger);
     expect(onceSpy).toHaveBeenCalledWith("SIGINT", expect.any(Function));
 
     expect(onceSpy).toHaveBeenCalledWith("SIGTERM", expect.any(Function));
@@ -50,6 +55,12 @@ describe("registerShutdownHandler", () => {
         callOrder.push("client");
       }),
     } as unknown as Client;
+
+    const anniversaryNotificationService = {
+      stop: vi.fn(() => {
+        callOrder.push("anniversaryNotificationService");
+      }),
+    } as unknown as AnniversaryNotificationService;
 
     const server = {
       close: vi.fn((callback) => {
@@ -69,7 +80,7 @@ describe("registerShutdownHandler", () => {
       error: vi.fn(),
     } as unknown as Logger;
 
-    registerShutdownHandler(client, server, db, logger);
+    registerShutdownHandler(client, anniversaryNotificationService, server, db, logger);
 
     const handler = onceSpy.mock.calls[0]?.[1];
 
@@ -81,7 +92,7 @@ describe("registerShutdownHandler", () => {
 
     await handler("SIGINT");
 
-    expect(callOrder).toEqual(["client", "server", "database"]);
+    expect(callOrder).toEqual(["anniversaryNotificationService", "client", "server", "database"]);
   });
 
   it("Sets the exit code to 0 when all shutdown operations succeed", async () => {
@@ -90,6 +101,10 @@ describe("registerShutdownHandler", () => {
     const client = {
       destroy: vi.fn(),
     } as unknown as Client;
+
+    const anniversaryNotificationService = {
+      stop: vi.fn(),
+    } as unknown as AnniversaryNotificationService;
 
     const server = {
       close: vi.fn((callback) => callback()),
@@ -104,7 +119,7 @@ describe("registerShutdownHandler", () => {
       error: vi.fn(),
     } as unknown as Logger;
 
-    registerShutdownHandler(client, server, db, logger);
+    registerShutdownHandler(client, anniversaryNotificationService, server, db, logger);
 
     const handler = onceSpy.mock.calls[0]?.[1];
 
@@ -130,6 +145,12 @@ describe("registerShutdownHandler", () => {
       }),
     } as unknown as Client;
 
+    const anniversaryNotificationService = {
+      stop: vi.fn(() => {
+        callOrder.push("anniversaryNotificationService");
+      }),
+    } as unknown as AnniversaryNotificationService;
+
     const server = {
       close: vi.fn((callback) => {
         callOrder.push("server");
@@ -148,7 +169,7 @@ describe("registerShutdownHandler", () => {
       error: vi.fn(),
     } as unknown as Logger;
 
-    registerShutdownHandler(client, server, db, logger);
+    registerShutdownHandler(client, anniversaryNotificationService, server, db, logger);
 
     const handler = onceSpy.mock.calls[0]?.[1];
 
@@ -160,7 +181,68 @@ describe("registerShutdownHandler", () => {
 
     await handler("SIGINT");
 
-    expect(callOrder).toEqual(["client", "server", "database"]);
+    expect(callOrder).toEqual(["anniversaryNotificationService", "client", "server", "database"]);
+    expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
+    expect(client.destroy).toHaveBeenCalledTimes(1);
+    expect(server.close).toHaveBeenCalledTimes(1);
+    expect(db.destroy).toHaveBeenCalledTimes(1);
+    expect(logger.error).toHaveBeenCalled();
+    expect(process.exitCode).toBe(1);
+  });
+
+  it("Continues shutdown when anniversary notification service stoppage fails", async () => {
+    const callOrder: string[] = [];
+
+    const onceSpy = vi.spyOn(process, "once").mockImplementation(() => process);
+
+    const client = {
+      destroy: vi.fn(() => {
+        callOrder.push("client");
+      }),
+    } as unknown as Client;
+
+    const anniversaryNotificationService = {
+      stop: vi.fn(() => {
+        callOrder.push("anniversaryNotificationService");
+        throw new Error("Test error");
+      }),
+    } as unknown as AnniversaryNotificationService;
+
+    const server = {
+      close: vi.fn((callback) => {
+        callOrder.push("server");
+        callback();
+      }),
+    } as unknown as Server;
+
+    const db = {
+      destroy: vi.fn(() => {
+        callOrder.push("database");
+      }),
+    } as unknown as Kysely<Database>;
+
+    const logger = {
+      info: vi.fn(),
+      error: vi.fn(),
+    } as unknown as Logger;
+
+    registerShutdownHandler(client, anniversaryNotificationService, server, db, logger);
+
+    const handler = onceSpy.mock.calls[0]?.[1];
+
+    expect(handler).toBeTypeOf("function");
+
+    if (!handler) {
+      throw new Error("SIGINT handler was not registered.");
+    }
+
+    await handler("SIGINT");
+
+    expect(callOrder).toEqual(["anniversaryNotificationService", "client", "server", "database"]);
+    expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
+    expect(client.destroy).toHaveBeenCalledTimes(1);
+    expect(server.close).toHaveBeenCalledTimes(1);
+    expect(db.destroy).toHaveBeenCalledTimes(1);
     expect(logger.error).toHaveBeenCalled();
     expect(process.exitCode).toBe(1);
   });
@@ -175,6 +257,12 @@ describe("registerShutdownHandler", () => {
         callOrder.push("client");
       }),
     } as unknown as Client;
+
+    const anniversaryNotificationService = {
+      stop: vi.fn(() => {
+        callOrder.push("anniversaryNotificationService");
+      }),
+    } as unknown as AnniversaryNotificationService;
 
     const server = {
       close: vi.fn((callback) => {
@@ -194,7 +282,7 @@ describe("registerShutdownHandler", () => {
       error: vi.fn(),
     } as unknown as Logger;
 
-    registerShutdownHandler(client, server, db, logger);
+    registerShutdownHandler(client, anniversaryNotificationService, server, db, logger);
 
     const handler = onceSpy.mock.calls[0]?.[1];
 
@@ -206,7 +294,11 @@ describe("registerShutdownHandler", () => {
 
     await handler("SIGINT");
 
-    expect(callOrder).toEqual(["client", "server", "database"]);
+    expect(callOrder).toEqual(["anniversaryNotificationService", "client", "server", "database"]);
+    expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
+    expect(client.destroy).toHaveBeenCalledTimes(1);
+    expect(server.close).toHaveBeenCalledTimes(1);
+    expect(db.destroy).toHaveBeenCalledTimes(1);
     expect(logger.error).toHaveBeenCalled();
     expect(process.exitCode).toBe(1);
   });
@@ -221,6 +313,12 @@ describe("registerShutdownHandler", () => {
         callOrder.push("client");
       }),
     } as unknown as Client;
+
+    const anniversaryNotificationService = {
+      stop: vi.fn(() => {
+        callOrder.push("anniversaryNotificationService");
+      }),
+    } as unknown as AnniversaryNotificationService;
 
     const server = {
       close: vi.fn((callback) => {
@@ -241,7 +339,7 @@ describe("registerShutdownHandler", () => {
       error: vi.fn(),
     } as unknown as Logger;
 
-    registerShutdownHandler(client, server, db, logger);
+    registerShutdownHandler(client, anniversaryNotificationService, server, db, logger);
 
     const handler = onceSpy.mock.calls[0]?.[1];
 
@@ -253,7 +351,11 @@ describe("registerShutdownHandler", () => {
 
     await handler("SIGINT");
 
-    expect(callOrder).toEqual(["client", "server", "database"]);
+    expect(callOrder).toEqual(["anniversaryNotificationService", "client", "server", "database"]);
+    expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
+    expect(client.destroy).toHaveBeenCalledTimes(1);
+    expect(server.close).toHaveBeenCalledTimes(1);
+    expect(db.destroy).toHaveBeenCalledTimes(1);
     expect(logger.error).toHaveBeenCalled();
     expect(process.exitCode).toBe(1);
   });
@@ -274,6 +376,10 @@ describe("registerShutdownHandler", () => {
       ),
     } as unknown as Client;
 
+    const anniversaryNotificationService = {
+      stop: vi.fn(),
+    } as unknown as AnniversaryNotificationService;
+
     const server = {
       close: vi.fn((callback) => callback()),
     } as unknown as Server;
@@ -287,7 +393,7 @@ describe("registerShutdownHandler", () => {
       error: vi.fn(),
     } as unknown as Logger;
 
-    registerShutdownHandler(client, server, db, logger);
+    registerShutdownHandler(client, anniversaryNotificationService, server, db, logger);
 
     const sigintHandler = onceSpy.mock.calls[0]?.[1];
     const sigtermHandler = onceSpy.mock.calls[1]?.[1];
@@ -309,6 +415,7 @@ describe("registerShutdownHandler", () => {
     // Attempt to start another shutdown while the first one is still running.
     await sigtermHandler("SIGTERM");
 
+    expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
     expect(client.destroy).toHaveBeenCalledTimes(1);
     expect(server.close).toHaveBeenCalledTimes(0);
     expect(db.destroy).toHaveBeenCalledTimes(0);
@@ -316,6 +423,7 @@ describe("registerShutdownHandler", () => {
     resolveDestroy();
     await firstShutdown;
 
+    expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
     expect(client.destroy).toHaveBeenCalledTimes(1);
     expect(server.close).toHaveBeenCalledTimes(1);
     expect(db.destroy).toHaveBeenCalledTimes(1);

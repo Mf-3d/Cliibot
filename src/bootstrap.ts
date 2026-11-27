@@ -137,7 +137,7 @@ async function setupBot(
   return {
     client,
     anniversaryNotificationService,
-  }
+  };
 }
 
 async function setupServer(logger: Logger, envConfig: EnvConfig): Promise<Server> {

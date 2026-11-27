@@ -12,6 +12,21 @@ export async function cleanupStartupResources(
   db: Kysely<Database> | undefined,
   logger: Logger
 ): Promise<void> {
+  if (anniversaryNotificationService) {
+    try {
+      anniversaryNotificationService.stop();
+    } catch (error) {
+      logger.error("Failed to stop the anniversary notification service:", String(error));
+    }
+  }
+
+  if (client) {
+    try {
+      await client.destroy();
+    } catch (error) {
+      logger.error("Failed to destroy the Discord client:", String(error));
+    }
+  }
   if (server) {
     try {
       await new Promise<void>((resolve, reject) => {
@@ -26,22 +41,6 @@ export async function cleanupStartupResources(
       });
     } catch (error) {
       logger.error("Failed to close HTTP server:", String(error));
-    }
-  }
-
-  if (anniversaryNotificationService) {
-    try {
-      anniversaryNotificationService.stop();
-    } catch (error) {
-      logger.error("Failed to stop the anniversary notification service:", String(error));
-    }
-  }
-
-  if (client) {
-    try {
-      await client.destroy();
-    } catch (error) {
-      logger.error("Failed to destroy the Discord client:", String(error));
     }
   }
 

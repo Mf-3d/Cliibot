@@ -3,15 +3,25 @@ import type { Logger } from "@mf-3d/logger";
 import type { Client } from "discord.js";
 import type { Kysely } from "kysely";
 import type { Database } from "./database/schema.js";
+import type { AnniversaryNotificationScheduler } from "@/features/anniversary/anniversary-notification/scheduler.js";
 import type { AnniversaryNotificationService } from "@/features/anniversary/anniversary-notification/service.js";
 
 export async function cleanupStartupResources(
   client: Client | undefined,
   anniversaryNotificationService: AnniversaryNotificationService | undefined,
+  anniversaryNotificationScheduler: AnniversaryNotificationScheduler | undefined,
   server: Server | undefined,
   db: Kysely<Database> | undefined,
   logger: Logger
 ): Promise<void> {
+  if (anniversaryNotificationScheduler) {
+    try {
+      anniversaryNotificationScheduler.stop();
+    } catch (error) {
+      logger.error("Failed to stop the anniversary notification scheduler:", String(error));
+    }
+  }
+
   if (anniversaryNotificationService) {
     try {
       anniversaryNotificationService.stop();

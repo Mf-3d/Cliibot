@@ -4,11 +4,13 @@ import type { Client } from "discord.js";
 import type { Kysely } from "kysely";
 
 import type { Database } from "./database/schema.js";
+import type { AnniversaryNotificationScheduler } from "@/features/anniversary/anniversary-notification/scheduler.js";
 import type { AnniversaryNotificationService } from "@/features/anniversary/anniversary-notification/service.js";
 
 export function registerShutdownHandler(
   client: Client,
   anniversaryNotificationService: AnniversaryNotificationService,
+  anniversaryNotificationScheduler: AnniversaryNotificationScheduler,
   server: Server,
   db: Kysely<Database>,
   logger: Logger
@@ -25,6 +27,13 @@ export function registerShutdownHandler(
     isShuttingDown = true;
 
     logger.info(`Received ${signal}. Shutting down...`);
+
+    try {
+      anniversaryNotificationScheduler.stop();
+    } catch (error) {
+      logger.error("Failed to stop the anniversary notification scheduler:", String(error));
+      hasShutdownError = true;
+    }
 
     try {
       anniversaryNotificationService.stop();

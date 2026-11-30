@@ -22,6 +22,7 @@ export class AnniversaryNotificationService {
   async notify() {
     const formatter = new Intl.DateTimeFormat("en-US", {
       timeZone: "Asia/Tokyo",
+      year: "numeric",
       month: "numeric",
       day: "numeric",
     });

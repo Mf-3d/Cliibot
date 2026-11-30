@@ -17,6 +17,7 @@ import { registerMessageCreateEvent } from "@/events/messageCreate.js";
 import { AboutCommand } from "@/features/about/command.js";
 import { AboutUseCase } from "@/features/about/usecase.js";
 import { AnniversaryRepository } from "@/features/anniversary/anniversary/repository.js";
+import { AnniversaryNotificationScheduler } from "@/features/anniversary/anniversary-notification/scheduler.js";
 import { AnniversaryNotificationService } from "@/features/anniversary/anniversary-notification/service.js";
 import { AnniversaryNotificationLogRepository } from "@/features/anniversary/anniversary-notification-log/repository.js";
 import { GuildOnboardingService } from "@/features/guildOnboarding/service.js";
@@ -45,6 +46,7 @@ export async function bootstrap() {
   let db: Kysely<Database> | undefined;
   let client: Client | undefined;
   let anniversaryNotificationService: AnniversaryNotificationService | undefined;
+  let anniversaryNotificationScheduler: AnniversaryNotificationScheduler | undefined;
   let server: Server | undefined;
 
   try {
@@ -54,14 +56,29 @@ export async function bootstrap() {
 
     client = botResources.client;
     anniversaryNotificationService = botResources.anniversaryNotificationService;
+    anniversaryNotificationScheduler = botResources.anniversaryNotificationScheduler;
 
-    registerShutdownHandler(client, anniversaryNotificationService, server, db, logger);
+    registerShutdownHandler(
+      client,
+      anniversaryNotificationService,
+      anniversaryNotificationScheduler,
+      server,
+      db,
+      logger
+    );
 
     logger.info(`Bot setup complete!`);
   } catch (error) {
     logger.error("Bot setup failed:", String(error));
 
-    await cleanupStartupResources(client, anniversaryNotificationService, server, db, logger);
+    await cleanupStartupResources(
+      client,
+      anniversaryNotificationService,
+      anniversaryNotificationScheduler,
+      server,
+      db,
+      logger
+    );
 
     logger.error(`Bot setup failed!`);
 
@@ -74,7 +91,11 @@ async function setupBot(
   envConfig: EnvConfig,
   startTime: Date,
   database: Kysely<Database>
-): Promise<{ client: Client; anniversaryNotificationService: AnniversaryNotificationService }> {
+): Promise<{
+  client: Client;
+  anniversaryNotificationService: AnniversaryNotificationService;
+  anniversaryNotificationScheduler: AnniversaryNotificationScheduler;
+}> {
   logger.info("💭 Setting up the bot...");
 
   const client = createClient();
@@ -87,6 +108,9 @@ async function setupBot(
     anniversaryRepository,
     anniversaryNotificationLogRepository,
     logger
+  );
+  const anniversaryNotificationScheduler = new AnniversaryNotificationScheduler(
+    anniversaryNotificationService
   );
 
   // コマンド
@@ -114,7 +138,11 @@ async function setupBot(
     envConfig.bot.token,
     envConfig.env === "development",
     envConfig.bot.clientId,
-    envConfig.bot.devGuildId
+    envConfig.bot.devGuildId,
+    async () => {
+      await anniversaryNotificationService.notify();
+      anniversaryNotificationScheduler.start();
+    }
   );
   registerInteractionEvent(client, logger, commands);
   registerMessageCreateEvent(client, logger);
@@ -137,6 +165,7 @@ async function setupBot(
   return {
     client,
     anniversaryNotificationService,
+    anniversaryNotificationScheduler,
   };
 }
 

@@ -1,18 +1,17 @@
 import type { Server } from "node:http";
 import type { Logger } from "@mf-3d/logger";
 import type { Client } from "discord.js";
-import type { Kysely } from "kysely";
 
-import type { Database } from "./database/schema.js";
 import type { AnniversaryNotificationScheduler } from "@/features/anniversary/anniversary-notification/scheduler.js";
 import type { AnniversaryNotificationService } from "@/features/anniversary/anniversary-notification/service.js";
+import type { DatabaseConnection } from "@/infrastructure/database/createDatabase.js";
 
 export function registerShutdownHandler(
   client: Client,
   anniversaryNotificationService: AnniversaryNotificationService,
   anniversaryNotificationScheduler: AnniversaryNotificationScheduler,
   server: Server,
-  db: Kysely<Database>,
+  databaseConnection: DatabaseConnection,
   logger: Logger
 ) {
   process.once("SIGINT", () => shutdown("SIGINT"));
@@ -66,7 +65,7 @@ export function registerShutdownHandler(
     }
 
     try {
-      await db.destroy();
+      await databaseConnection.destroy();
     } catch (error) {
       logger.error("Failed to close database:", String(error));
       hasShutdownError = true;

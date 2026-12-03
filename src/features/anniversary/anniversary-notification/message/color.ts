@@ -75,7 +75,6 @@ function getDayOfYear(year: number, month: number, day: number): number {
   return (targetDate - startOfYear) / (24 * 60 * 60 * 1000);
 }
 
-console.log(colorBlock(getAnniversaryColor(new Date("2026-1-1"))));
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 function colorBlock(rgb: number[]): string {
   const [r, g, b] = rgb.map(Math.round);

@@ -2,76 +2,88 @@ import type { Server } from "node:http";
 import type { Logger } from "@mf-3d/logger";
 import type { Client } from "discord.js";
 import type { Kysely } from "kysely";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { AnniversaryNotificationScheduler } from "../features/anniversary/anniversary-notification/scheduler";
 import type { AnniversaryNotificationService } from "../features/anniversary/anniversary-notification/service";
 import type { Database } from "./database/schema";
 import { cleanupStartupResources } from "./startup-cleanup";
 
 describe("cleanupStartupResources", () => {
-  it("Cleans up startup resources", async () => {
-    const callOrder: string[] = [];
+  let callOrder: string[];
 
-    const anniversaryNotificationService = {
+  let anniversaryNotificationService: AnniversaryNotificationService;
+  let anniversaryNotificationScheduler: AnniversaryNotificationScheduler;
+  let client: Client;
+  let server: Server;
+  let db: Kysely<Database>;
+  let logger: Logger;
+
+  beforeEach(() => {
+    callOrder = [];
+
+    anniversaryNotificationService = {
       stop: vi.fn(() => {
         callOrder.push("anniversaryNotificationService");
       }),
     } as unknown as AnniversaryNotificationService;
 
-    const client = {
+    anniversaryNotificationScheduler = {
+      stop: vi.fn(() => {
+        callOrder.push("anniversaryNotificationScheduler");
+      }),
+    } as unknown as AnniversaryNotificationScheduler;
+
+    client = {
       destroy: vi.fn(() => {
         callOrder.push("client");
       }),
     } as unknown as Client;
 
-    const server = {
+    server = {
       close: vi.fn((callback) => {
         callOrder.push("server");
         callback();
       }),
     } as unknown as Server;
 
-    const db = {
+    db = {
       destroy: vi.fn(() => {
         callOrder.push("database");
       }),
     } as unknown as Kysely<Database>;
 
-    const logger = {
+    logger = {
       info: vi.fn(),
       error: vi.fn(),
     } as unknown as Logger;
+  });
 
-    await cleanupStartupResources(client, anniversaryNotificationService, server, db, logger);
+  it("Cleans up startup resources", async () => {
+    await cleanupStartupResources(
+      client,
+      anniversaryNotificationService,
+      anniversaryNotificationScheduler,
+      server,
+      db,
+      logger
+    );
 
-    expect(callOrder).toEqual(["anniversaryNotificationService", "client", "server", "database"]);
+    expect(callOrder).toEqual([
+      "anniversaryNotificationScheduler",
+      "anniversaryNotificationService",
+      "client",
+      "server",
+      "database",
+    ]);
     expect(server.close).toHaveBeenCalledTimes(1);
     expect(client.destroy).toHaveBeenCalledTimes(1);
     expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
+    expect(anniversaryNotificationScheduler.stop).toHaveBeenCalledTimes(1);
     expect(db.destroy).toHaveBeenCalledTimes(1);
   });
 
   it("Cleans up only the available resources", async () => {
-    const callOrder: string[] = [];
-
-    const server = {
-      close: vi.fn((callback) => {
-        callOrder.push("server");
-        callback();
-      }),
-    } as unknown as Server;
-
-    const db = {
-      destroy: vi.fn(() => {
-        callOrder.push("database");
-      }),
-    } as unknown as Kysely<Database>;
-
-    const logger = {
-      info: vi.fn(),
-      error: vi.fn(),
-    } as unknown as Logger;
-
-    await cleanupStartupResources(undefined, undefined, server, db, logger);
+    await cleanupStartupResources(undefined, undefined, undefined, server, db, logger);
 
     expect(callOrder).toEqual(["server", "database"]);
     expect(server.close).toHaveBeenCalledTimes(1);
@@ -79,44 +91,30 @@ describe("cleanupStartupResources", () => {
   });
 
   it("Continues cleanup when client destruction fails", async () => {
-    const callOrder: string[] = [];
+    vi.mocked(client.destroy).mockImplementation(async () => {
+      callOrder.push("client");
+      return Promise.reject(new Error("Test error"));
+    });
 
-    const anniversaryNotificationService = {
-      stop: vi.fn(() => {
-        callOrder.push("anniversaryNotificationService");
-      }),
-    } as unknown as AnniversaryNotificationService;
+    await cleanupStartupResources(
+      client,
+      anniversaryNotificationService,
+      anniversaryNotificationScheduler,
+      server,
+      db,
+      logger
+    );
 
-    const client = {
-      destroy: vi.fn(() => {
-        callOrder.push("client");
-        return Promise.reject(new Error("Test error"));
-      }),
-    } as unknown as Client;
-
-    const server = {
-      close: vi.fn((callback) => {
-        callOrder.push("server");
-        callback();
-      }),
-    } as unknown as Server;
-
-    const db = {
-      destroy: vi.fn(() => {
-        callOrder.push("database");
-      }),
-    } as unknown as Kysely<Database>;
-
-    const logger = {
-      info: vi.fn(),
-      error: vi.fn(),
-    } as unknown as Logger;
-
-    await cleanupStartupResources(client, anniversaryNotificationService, server, db, logger);
-
-    expect(callOrder).toEqual(["anniversaryNotificationService", "client", "server", "database"]);
+    expect(callOrder).toEqual([
+      "anniversaryNotificationScheduler",
+      "anniversaryNotificationService",
+      "client",
+      "server",
+      "database",
+    ]);
     expect(server.close).toHaveBeenCalledTimes(1);
     expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
+    expect(anniversaryNotificationScheduler.stop).toHaveBeenCalledTimes(1);
     expect(db.destroy).toHaveBeenCalledTimes(1);
     expect(logger.error).toHaveBeenCalledWith(
       "Failed to destroy the Discord client:",
@@ -125,44 +123,30 @@ describe("cleanupStartupResources", () => {
   });
 
   it("Continues cleanup when stopping the anniversary notification service fails", async () => {
-    const callOrder: string[] = [];
+    vi.mocked(anniversaryNotificationService.stop).mockImplementation(() => {
+      callOrder.push("anniversaryNotificationService");
+      throw new Error("Test error");
+    });
 
-    const anniversaryNotificationService = {
-      stop: vi.fn(() => {
-        callOrder.push("anniversaryNotificationService");
-        throw new Error("Test error");
-      }),
-    } as unknown as AnniversaryNotificationService;
+    await cleanupStartupResources(
+      client,
+      anniversaryNotificationService,
+      anniversaryNotificationScheduler,
+      server,
+      db,
+      logger
+    );
 
-    const client = {
-      destroy: vi.fn(() => {
-        callOrder.push("client");
-      }),
-    } as unknown as Client;
-
-    const server = {
-      close: vi.fn((callback) => {
-        callOrder.push("server");
-        callback();
-      }),
-    } as unknown as Server;
-
-    const db = {
-      destroy: vi.fn(() => {
-        callOrder.push("database");
-      }),
-    } as unknown as Kysely<Database>;
-
-    const logger = {
-      info: vi.fn(),
-      error: vi.fn(),
-    } as unknown as Logger;
-
-    await cleanupStartupResources(client, anniversaryNotificationService, server, db, logger);
-
-    expect(callOrder).toEqual(["anniversaryNotificationService", "client", "server", "database"]);
+    expect(callOrder).toEqual([
+      "anniversaryNotificationScheduler",
+      "anniversaryNotificationService",
+      "client",
+      "server",
+      "database",
+    ]);
     expect(client.destroy).toHaveBeenCalledTimes(1);
     expect(server.close).toHaveBeenCalledTimes(1);
+    expect(anniversaryNotificationScheduler.stop).toHaveBeenCalledTimes(1);
     expect(db.destroy).toHaveBeenCalledTimes(1);
     expect(logger.error).toHaveBeenCalledWith(
       "Failed to stop the anniversary notification service:",
@@ -170,88 +154,96 @@ describe("cleanupStartupResources", () => {
     );
   });
 
+  it("Continues cleanup when stopping the anniversary notification scheduler fails", async () => {
+    vi.mocked(anniversaryNotificationScheduler.stop).mockImplementation(() => {
+      callOrder.push("anniversaryNotificationScheduler");
+      throw new Error("Test error");
+    });
+
+    await cleanupStartupResources(
+      client,
+      anniversaryNotificationService,
+      anniversaryNotificationScheduler,
+      server,
+      db,
+      logger
+    );
+
+    expect(callOrder).toEqual([
+      "anniversaryNotificationScheduler",
+      "anniversaryNotificationService",
+      "client",
+      "server",
+      "database",
+    ]);
+    expect(client.destroy).toHaveBeenCalledTimes(1);
+    expect(server.close).toHaveBeenCalledTimes(1);
+    expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
+    expect(db.destroy).toHaveBeenCalledTimes(1);
+    expect(logger.error).toHaveBeenCalledWith(
+      "Failed to stop the anniversary notification scheduler:",
+      "Error: Test error"
+    );
+  });
+
   it("Continues cleanup when closing the HTTP server fails", async () => {
-    const callOrder: string[] = [];
+    vi.mocked(server.close).mockImplementation((callback) => {
+      callOrder.push("server");
 
-    const anniversaryNotificationService = {
-      stop: vi.fn(() => {
-        callOrder.push("anniversaryNotificationService");
-      }),
-    } as unknown as AnniversaryNotificationService;
+      callback?.(new Error("Test error"));
 
-    const client = {
-      destroy: vi.fn(() => {
-        callOrder.push("client");
-      }),
-    } as unknown as Client;
+      return server;
+    });
 
-    const server = {
-      close: vi.fn((callback) => {
-        callOrder.push("server");
-        callback(new Error("Test error"));
-      }),
-    } as unknown as Server;
+    await cleanupStartupResources(
+      client,
+      anniversaryNotificationService,
+      anniversaryNotificationScheduler,
+      server,
+      db,
+      logger
+    );
 
-    const db = {
-      destroy: vi.fn(() => {
-        callOrder.push("database");
-      }),
-    } as unknown as Kysely<Database>;
-
-    const logger = {
-      info: vi.fn(),
-      error: vi.fn(),
-    } as unknown as Logger;
-
-    await cleanupStartupResources(client, anniversaryNotificationService, server, db, logger);
-
-    expect(callOrder).toEqual(["anniversaryNotificationService", "client", "server", "database"]);
+    expect(callOrder).toEqual([
+      "anniversaryNotificationScheduler",
+      "anniversaryNotificationService",
+      "client",
+      "server",
+      "database",
+    ]);
     expect(client.destroy).toHaveBeenCalledTimes(1);
     expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
+    expect(anniversaryNotificationScheduler.stop).toHaveBeenCalledTimes(1);
     expect(db.destroy).toHaveBeenCalledTimes(1);
     expect(logger.error).toHaveBeenCalledWith("Failed to close HTTP server:", "Error: Test error");
   });
 
   it("Continues cleanup when closing the database fails", async () => {
-    const callOrder: string[] = [];
+    vi.mocked(db.destroy).mockImplementation(async () => {
+      callOrder.push("database");
+      return Promise.reject(new Error("Test error"));
+    });
 
-    const anniversaryNotificationService = {
-      stop: vi.fn(() => {
-        callOrder.push("anniversaryNotificationService");
-      }),
-    } as unknown as AnniversaryNotificationService;
+    await cleanupStartupResources(
+      client,
+      anniversaryNotificationService,
+      anniversaryNotificationScheduler,
+      server,
+      db,
+      logger
+    );
 
-    const client = {
-      destroy: vi.fn(() => {
-        callOrder.push("client");
-      }),
-    } as unknown as Client;
-
-    const server = {
-      close: vi.fn((callback) => {
-        callOrder.push("server");
-        callback();
-      }),
-    } as unknown as Server;
-
-    const db = {
-      destroy: vi.fn(() => {
-        callOrder.push("database");
-        return Promise.reject(new Error("Test error"));
-      }),
-    } as unknown as Kysely<Database>;
-
-    const logger = {
-      info: vi.fn(),
-      error: vi.fn(),
-    } as unknown as Logger;
-
-    await cleanupStartupResources(client, anniversaryNotificationService, server, db, logger);
-
-    expect(callOrder).toEqual(["anniversaryNotificationService", "client", "server", "database"]);
+    expect(callOrder).toEqual([
+      "anniversaryNotificationScheduler",
+      "anniversaryNotificationService",
+      "client",
+      "server",
+      "database",
+    ]);
     expect(client.destroy).toHaveBeenCalledTimes(1);
     expect(server.close).toHaveBeenCalledTimes(1);
     expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
+    expect(anniversaryNotificationScheduler.stop).toHaveBeenCalledTimes(1);
     expect(logger.error).toHaveBeenCalledWith("Failed to close database:", "Error: Test error");
   });
 });

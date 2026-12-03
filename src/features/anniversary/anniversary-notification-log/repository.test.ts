@@ -28,6 +28,7 @@ describe("AnniversaryNotificationLogRepository", () => {
 
   afterEach(async () => {
     await db.destroy();
+    vi.useRealTimers();
   });
 
   describe("findByAnniversaryIdAndYear()", () => {
@@ -224,23 +225,34 @@ describe("AnniversaryNotificationLogRepository", () => {
     });
 
     it("Updates the status to failed", async () => {
-      const anniversaryId = "test";
-      const year = 2026;
+      vi.useFakeTimers();
 
-      await repository.create(anniversaryId, year);
+      try {
+        vi.setSystemTime(new Date("2026-02-07T00:00:00Z"));
 
-      const foundLog1 = await repository.findByAnniversaryIdAndYear(anniversaryId, year);
-      expect(foundLog1?.status).toEqual("pending");
+        const anniversaryId = "test";
+        const year = 2026;
 
-      await repository.updateStatus(anniversaryId, year, "failed");
+        await repository.create(anniversaryId, year);
 
-      const foundLog2 = await repository.findByAnniversaryIdAndYear(anniversaryId, year);
-      expect(foundLog2?.status).toEqual("failed");
+        const foundLog1 = await repository.findByAnniversaryIdAndYear(anniversaryId, year);
 
-      expect(foundLog1).not.toBeNull();
-      expect(foundLog2).not.toBeNull();
+        vi.setSystemTime(new Date("2026-02-08T00:00:00Z"));
 
-      expect(foundLog2?.updatedAt).not.toEqual(foundLog1?.updatedAt);
+        await repository.updateStatus(anniversaryId, year, "failed");
+
+        const foundLog2 = await repository.findByAnniversaryIdAndYear(anniversaryId, year);
+
+        expect(foundLog1).not.toBeNull();
+        expect(foundLog2).not.toBeNull();
+
+        expect(foundLog1?.status).toEqual("pending");
+        expect(foundLog2?.status).toEqual("failed");
+
+        expect(foundLog2?.updatedAt).not.toEqual(foundLog1?.updatedAt);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 

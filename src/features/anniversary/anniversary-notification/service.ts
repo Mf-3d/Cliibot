@@ -1,4 +1,3 @@
-import { setTimeout } from "node:timers";
 import type { Logger } from "@mf-3d/logger";
 import { PermissionFlagsBits, type Client } from "discord.js";
 import type { Anniversary } from "../anniversary/model.js";

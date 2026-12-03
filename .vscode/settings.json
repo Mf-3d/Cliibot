@@ -11,6 +11,12 @@
   "editor.formatOnSave": true,
   "editor.tabSize": 2,
   "yaml.schemas": {
-    "./schemas/anniversaries.schema.json": ["data/anniversaries.yml", "src/test/fixtures/anniversaries.yml"]
+    "./schemas/anniversaries.schema.json": [
+      "data/anniversaries.yml",
+      "src/test/fixtures/anniversaries.yml"
+    ]
+  },
+  "github.copilot.enable": {
+    "*": false
   }
 }

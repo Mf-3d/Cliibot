@@ -7,6 +7,7 @@ import type { Anniversary } from "./model.js";
 export type AnniversaryConfig = {
   id: string;
   name: string;
+  description?: string;
   date: {
     month: number;
     day: number;
@@ -59,6 +60,7 @@ export class AnniversaryRepository {
     return {
       id: config.id,
       name: config.name,
+      description: config.description,
       date: config.date,
       guildId: config["guild-id"],
       channelId: config["channel-id"],

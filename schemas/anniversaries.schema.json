@@ -24,6 +24,14 @@
             ],
             "minLength": 1
           },
+          "description": {
+            "type": "string",
+            "description": "記念日の説明。",
+            "examples": [
+              "今日はボット開発が始まった日です。"
+            ],
+            "minLength": 1
+          },
           "date": {
             "type": "object",
             "description": "記念日を通知する日付。",

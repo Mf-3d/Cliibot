@@ -1,6 +1,7 @@
 anniversaries:
   - id: test1
     name: テスト１
+    description: テストな記念日。
     date:
       month: 2
       day: 7

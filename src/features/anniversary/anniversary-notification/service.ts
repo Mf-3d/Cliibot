@@ -1,8 +1,9 @@
 import type { Logger } from "@mf-3d/logger";
-import { PermissionFlagsBits, type Client } from "discord.js";
+import { MessageFlags, PermissionFlagsBits, type Client } from "discord.js";
 import type { Anniversary } from "../anniversary/model.js";
 import type { AnniversaryRepository } from "../anniversary/repository.js";
 import type { AnniversaryNotificationLogRepository } from "../anniversary-notification-log/repository.js";
+import { buildAnniversaryComponents } from "./message/builder.js";
 
 const RETRY_INTERVAL_MS = 5 * 60 * 1000;
 const MAX_ATTEMPTS = 3;
@@ -72,7 +73,9 @@ export class AnniversaryNotificationService {
       try {
         await this.sendMessage(anniversary);
       } catch (error) {
-        this.logger.error("Failed to send anniversary notification.", String(error));
+        const message = error instanceof Error ? (error.stack ?? error.message) : String(error);
+
+        this.logger.error("Failed to send anniversary notification.", message);
 
         await this.notificationLogRepository.updateStatus(anniversary.id, year, "failed");
 
@@ -110,8 +113,11 @@ export class AnniversaryNotificationService {
       throw new Error(`Channel is not sendable: ${anniversary.channelId}`);
     }
 
+    const components = buildAnniversaryComponents(anniversary);
+
     await channel.send({
-      content: `今日は「${anniversary.name}」です！🎉`,
+      components: [components],
+      flags: MessageFlags.IsComponentsV2,
     });
   }
 

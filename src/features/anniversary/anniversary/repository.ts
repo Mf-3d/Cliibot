@@ -67,5 +67,3 @@ export class AnniversaryRepository {
     };
   }
 }
-
-AnniversaryRepository.create();

@@ -1,0 +1,19 @@
+anniversaries:
+  - id: "the-start-of-bot-development"
+    name: "Cliibotの開発開始記念日"
+    description: |
+      今日は **Cliibot** 開発が始まった日です！
+    date:
+      month: 2
+      day: 7
+    guild-id: "1087256759682465812"
+    channel-id: "1578032830418657331"
+  - id: "the-start-of-hxes-server"
+    name: "hxe's Serverの開設記念日"
+    description: |
+      今日は **hxe's Server** が開設された日です！
+    date:
+      month: 3
+      day: 20
+    guild-id: "1087256759682465812"
+    channel-id: "1578032830418657331"

@@ -141,3 +141,5 @@ vite.config.ts.timestamp-*
 dependency-graph.dot
 dependency-graph-colored.dot
 dependency-graph.svg
+
+data/database/**/*

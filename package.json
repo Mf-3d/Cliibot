@@ -12,7 +12,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "graph": "node tools/generate-dependency-graph.mjs"
   },
   "dependencies": {
     "@mf-3d/logger": "github:mf-3d/logger#v0.3.1",

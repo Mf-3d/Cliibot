@@ -1,7 +1,7 @@
 import type { Logger } from "@mf-3d/logger";
 
 export function registerCrashHandler(logger: Logger) {
-  logger.info("💭 Registering the crash handler...");
+  logger.info("Registering the crash handler...");
 
   process.on("unhandledRejection", (reason) => {
     logger.error(`[Unhandled Rejection] ${reason}`);
@@ -11,5 +11,5 @@ export function registerCrashHandler(logger: Logger) {
     logger.error(`[Uncaught Exception] ${err}`);
   });
 
-  logger.info("✔️ Registered the crash handler.");
+  logger.info("Registered the crash handler.");
 }

@@ -12,20 +12,18 @@ export function registerClientReadyEvent(
   clientId: string,
   devGuildId: string | null,
   onReady: () => Promise<void>
-) {
-  client.once("clientReady", async () => {
-    logger.info(`🪵 Logged in as: ${client.user?.tag}`);
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    client.once("clientReady", async () => {
+      logger.info(`Logged in as: ${client.user?.tag}`);
 
-    try {
-      registerCommands(commands, token, isDev, clientId, devGuildId);
-    } catch (err) {
-      logger.error(`Failed to register commands: ${err}`);
-    }
-
-    try {
-      await onReady();
-    } catch (err) {
-      logger.error(`Failed to execute the callback for the clientReady event: ${err}`);
-    }
+      try {
+        await registerCommands(commands, token, isDev, clientId, devGuildId);
+        await onReady();
+        resolve();
+      } catch (error) {
+        reject(error);
+      }
+    });
   });
 }

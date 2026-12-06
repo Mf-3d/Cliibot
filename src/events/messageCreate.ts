@@ -2,7 +2,7 @@ import type { Logger } from "@mf-3d/logger";
 import type { Client } from "discord.js";
 
 export function registerMessageCreateEvent(client: Client, logger: Logger) {
-  client.on("messageCreate", async (message) => {
+  client.on("messageCreate", async (message): Promise<void> => {
     if (message.author.bot) return;
 
     if (message.content === "ping") {

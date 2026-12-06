@@ -37,6 +37,7 @@ export async function cleanupStartupResources(
       logger.error("Failed to destroy the Discord client:", String(error));
     }
   }
+
   if (server) {
     try {
       await new Promise<void>((resolve, reject) => {

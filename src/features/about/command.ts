@@ -23,9 +23,12 @@ export class AboutCommand implements Command {
         components: [components],
         flags: MessageFlags.IsComponentsV2,
       });
-    } catch (err) {
+    } catch (err: unknown) {
       console.error(err);
-      this.logger.error(`Failed to execute AboutCommand: ${err}`);
+      this.logger.error(
+        "Failed to execute AboutCommand:",
+        typeof err === "string" ? err : String(err)
+      );
       await interaction.reply({
         content: "🛑 エラーが発生しました",
         flags: MessageFlags.Ephemeral,

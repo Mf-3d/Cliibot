@@ -22,8 +22,11 @@ export class PingCommand implements Command {
 
       const message = this.useCase.ping(interactionLatency, wsPing);
       await interaction.reply(message);
-    } catch (err) {
-      this.logger.error(`Failed to execute PingCommand: ${err}`);
+    } catch (error) {
+      this.logger.error(
+        "Failed to execute PingCommand:",
+        error instanceof Error ? error : new Error(String(error))
+      );
       await interaction.reply({
         content: "🛑 エラーが発生しました",
         flags: MessageFlags.Ephemeral,

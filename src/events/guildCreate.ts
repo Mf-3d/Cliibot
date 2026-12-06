@@ -7,9 +7,9 @@ export function registerGuildCreateEvent(
   client: Client,
   logger: Logger
 ) {
-  client.on("guildCreate", async (guild) => {
-    logger.info(`🚢 The bot has been added to the server: ${guild.name} (${guild.id})`);
+  client.on("guildCreate", (guild) => {
+    logger.info(`The bot has been added to the server: ${guild.name} (${guild.id})`);
 
-    await useCase.execute(guild);
+    void useCase.execute(guild);
   });
 }

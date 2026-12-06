@@ -132,7 +132,7 @@ export class AnniversaryNotificationService {
       return;
     }
 
-    const timer = setTimeout(async () => {
+    const timer = setTimeout(() => {
       this.retryTimers.delete(key);
 
       void this.retryNotification(anniversary, year).catch((error) => {

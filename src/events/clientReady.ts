@@ -14,16 +14,17 @@ export function registerClientReadyEvent(
   onReady: () => Promise<void>
 ): Promise<void> {
   return new Promise((resolve, reject) => {
-    client.once("clientReady", async () => {
-      logger.info(`Logged in as: ${client.user?.tag}`);
+    client.once("clientReady", () => {
+      const handleReady = async (): Promise<void> => {
+        logger.info(`Logged in as: ${client.user?.tag}`);
 
-      try {
         await registerCommands(commands, token, isDev, clientId, devGuildId);
         await onReady();
-        resolve();
-      } catch (error) {
-        reject(error);
-      }
+      };
+
+      handleReady().then(resolve, (error: unknown) => {
+        reject(error instanceof Error ? error : new Error(String(error)));
+      });
     });
   });
 }

@@ -21,7 +21,7 @@ export class AnniversaryNotificationScheduler {
   }
 
   stop(): void {
-    this.task?.stop();
+    void this.task?.stop();
     this.task = undefined;
   }
 }

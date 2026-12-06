@@ -14,8 +14,8 @@ export function registerShutdownHandler(
   databaseConnection: DatabaseConnection,
   logger: Logger
 ) {
-  process.once("SIGINT", () => shutdown("SIGINT"));
-  process.once("SIGTERM", () => shutdown("SIGTERM"));
+  process.once("SIGINT", () => void shutdown("SIGINT"));
+  process.once("SIGTERM", () => void shutdown("SIGTERM"));
 
   let isShuttingDown = false;
   let hasShutdownError = false;

@@ -23,11 +23,10 @@ export class AboutCommand implements Command {
         components: [components],
         flags: MessageFlags.IsComponentsV2,
       });
-    } catch (err: unknown) {
-      console.error(err);
+    } catch (error) {
       this.logger.error(
         "Failed to execute AboutCommand:",
-        typeof err === "string" ? err : String(err)
+        error instanceof Error ? error : new Error(String(error))
       );
       await interaction.reply({
         content: "🛑 エラーが発生しました",

@@ -70,7 +70,7 @@ export async function bootstrap() {
       logger
     );
 
-    logger.info(`Bot setup complete!`);
+    logger.info("Application startup complete.");
   } catch (error) {
     logger.error("Bot setup failed:", String(error));
 
@@ -82,8 +82,6 @@ export async function bootstrap() {
       databaseConnection,
       logger
     );
-
-    logger.error(`Bot setup failed!`);
 
     process.exitCode = 1;
   }
@@ -99,7 +97,7 @@ async function setupBot(
   anniversaryNotificationService: AnniversaryNotificationService;
   anniversaryNotificationScheduler: AnniversaryNotificationScheduler;
 }> {
-  logger.info("💭 Setting up the bot...");
+  logger.info("Setting up the bot...");
 
   const client = createClient();
 
@@ -134,7 +132,7 @@ async function setupBot(
   const guildOnboardingService = new GuildOnboardingService(logger);
   const guildOnBoardingUseCase = new GuildOnBoardingUseCase(guildOnboardingService);
 
-  registerClientReadyEvent(
+  const clientReadyPromise = registerClientReadyEvent(
     client,
     logger,
     commands,
@@ -153,14 +151,18 @@ async function setupBot(
 
   try {
     await client.login(envConfig.bot.token);
+    logger.info("The bot has logged in successfully.");
 
-    logger.info("The bot setup is complete.");
+    await clientReadyPromise;
   } catch (error) {
-    try {
-      await client.destroy();
-    } catch (cleanupError) {
-      logger.error("Failed to destroy the Discord client:", String(cleanupError));
-    }
+    await cleanupStartupResources(
+      client,
+      anniversaryNotificationService,
+      anniversaryNotificationScheduler,
+      undefined,
+      undefined,
+      logger
+    );
 
     throw error;
   }
@@ -173,11 +175,9 @@ async function setupBot(
 }
 
 async function setupServer(logger: Logger, envConfig: EnvConfig): Promise<Server> {
-  logger.info("💭 Setting up the server...");
+  logger.info("Setting up the server...");
 
   const server = await createServer(envConfig.serverPort, logger);
-
-  logger.info("✔️ The server setup is complete.");
 
   return server;
 }
@@ -187,21 +187,23 @@ async function setupDatabase(
   environment: "development" | "production",
   logger: Logger
 ): Promise<DatabaseConnection> {
+  logger.info("Setting up the database...");
+
   const database = await createDatabase({ connectionString, environment });
   const migrator = createMigrator(database.db);
 
   try {
     await migrateDatabase(migrator, logger);
 
-    logger.info("✔️ The database setup is complete.");
+    logger.info("The database setup is complete.");
     return database;
   } catch (error) {
-    logger.error("Database migration failed", String(error));
+    logger.error("Database migration failed:", String(error));
 
     try {
       await database.destroy();
     } catch (cleanupError) {
-      logger.error("Failed to close database connection", String(cleanupError));
+      logger.error("Failed to close database connection:", String(cleanupError));
     }
 
     throw error;

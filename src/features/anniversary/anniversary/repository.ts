@@ -56,6 +56,12 @@ export class AnniversaryRepository {
 
     const config = parsedConfig;
 
+    const ids = config.anniversaries.map(({ id }) => id);
+
+    if (new Set(ids).size !== ids.length) {
+      throw new Error("Duplicate anniversary IDs found.");
+    }
+
     const anniversaries = config.anniversaries.map((config) =>
       AnniversaryRepository.toAnniversary(config)
     );

@@ -31,6 +31,10 @@ export async function migrateDatabase(migrator: Migrator, logger: Logger): Promi
   });
 
   if (error) {
-    throw error;
+    if (error instanceof Error) {
+      throw error;
+    }
+
+    throw new Error(typeof error === "string" ? error : JSON.stringify(error));
   }
 }

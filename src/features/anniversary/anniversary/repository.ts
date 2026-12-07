@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { Ajv2020, type Schema } from "ajv/dist/2020.js";
+import type { AnySchema, ValidateFunction } from "ajv";
+import { Ajv2020 } from "ajv/dist/2020.js";
 import yaml from "yaml";
 import type { Anniversary } from "./model.js";
 
@@ -39,19 +40,25 @@ export class AnniversaryRepository {
     const schemaPath = path.resolve(process.cwd(), "schemas/anniversaries.schema.json");
 
     const schemaText = await fs.readFile(schemaPath, "utf8");
-    const schema: Schema = JSON.parse(schemaText);
+    const parsedSchema: unknown = JSON.parse(schemaText);
+    const schema = parsedSchema as AnySchema;
 
     const ajv = new Ajv2020();
-    const validate = ajv.compile<AnniversaryConfigFile>(schema);
+    const validate: ValidateFunction<AnniversaryConfigFile> =
+      ajv.compile<AnniversaryConfigFile>(schema);
 
     const configText = await fs.readFile(configPath, "utf8");
-    const config: unknown = yaml.parse(configText);
+    const parsedConfig: unknown = yaml.parse(configText);
 
-    if (!validate(config)) {
-      throw new Error(`Invalid anniversary configuration: ${ajv.errorsText(validate.errors)}`);
+    if (!validate(parsedConfig)) {
+      throw new Error("Invalid anniversary configuration.");
     }
 
-    const anniversaries = config.anniversaries.map(AnniversaryRepository.toAnniversary);
+    const config = parsedConfig;
+
+    const anniversaries = config.anniversaries.map((config) =>
+      AnniversaryRepository.toAnniversary(config)
+    );
 
     return new AnniversaryRepository(anniversaries);
   }

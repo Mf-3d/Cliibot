@@ -55,11 +55,12 @@ export async function bootstrap() {
   try {
     databaseConnection = await setupDatabase(envConfig.databaseUrl, envConfig.env, logger);
     const botResources = await setupBot(logger, envConfig, startTime, databaseConnection.db);
-    server = await setupServer(logger, envConfig);
 
     client = botResources.client;
     anniversaryNotificationService = botResources.anniversaryNotificationService;
     anniversaryNotificationScheduler = botResources.anniversaryNotificationScheduler;
+
+    server = await setupServer(logger, envConfig);
 
     registerShutdownHandler(
       client,

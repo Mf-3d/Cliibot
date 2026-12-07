@@ -5,14 +5,33 @@ import tseslint from "typescript-eslint";
 
 export default [
   {
-    ignores: ["tests/**/*", "dist/**/*"],
+    ignores: [
+      "tests/**/*",
+      "dist/**/*",
+      "eslint.config.ts",
+      "tools/**/*",
+      ".dependency-cruiser.cjs",
+    ],
   },
 
   js.configs.recommended,
+
   ...tseslint.configs.recommended,
 
+  ...tseslint.configs.recommendedTypeChecked.map((config) => ({
+    ...config,
+    files: ["src/**/*.ts"],
+    ignores: ["src/**/*.test.ts"],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+      },
+    },
+  })),
+
   {
-    files: ["./src/**/*.ts"],
+    files: ["src/**/*.ts"],
+    ignores: ["src/**/*.test.ts"],
     plugins: {
       import: importPlugin,
     },
@@ -24,13 +43,14 @@ export default [
         },
       ],
       "@typescript-eslint/consistent-type-imports": [
-        "error", // 'warn' でも可
+        "error",
         {
-          prefer: "type-imports", // 型のみ使う場合は import type を強制
-          fixStyle: "inline-type-imports", // import { type Foo } 形式（デフォルトは 'separate-type-imports'）
+          prefer: "type-imports",
+          fixStyle: "inline-type-imports",
         },
       ],
       "prefer-arrow-callback": "error",
+      "@typescript-eslint/no-floating-promises": "error",
     },
   },
 

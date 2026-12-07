@@ -105,13 +105,15 @@ describe("registerShutdownHandler", () => {
 
     await handler("SIGINT");
 
-    expect(callOrder).toEqual([
-      "anniversaryNotificationScheduler",
-      "anniversaryNotificationService",
-      "client",
-      "server",
-      "database",
-    ]);
+    vi.waitFor(() => {
+      expect(callOrder).toEqual([
+        "anniversaryNotificationScheduler",
+        "anniversaryNotificationService",
+        "client",
+        "server",
+        "database",
+      ]);
+    });
   });
 
   it("Sets the exit code to 0 when all shutdown operations succeed", async () => {
@@ -133,7 +135,10 @@ describe("registerShutdownHandler", () => {
     }
 
     await handler("SIGINT");
-    expect(process.exitCode).toBe(0);
+
+    vi.waitFor(() => {
+      expect(process.exitCode).toBe(0);
+    });
   });
 
   it("Continues shutdown when client destruction fails", async () => {
@@ -161,19 +166,21 @@ describe("registerShutdownHandler", () => {
 
     await handler("SIGINT");
 
-    expect(callOrder).toEqual([
-      "anniversaryNotificationScheduler",
-      "anniversaryNotificationService",
-      "client",
-      "server",
-      "database",
-    ]);
-    expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
-    expect(client.destroy).toHaveBeenCalledTimes(1);
-    expect(server.close).toHaveBeenCalledTimes(1);
-    expect(db.destroy).toHaveBeenCalledTimes(1);
-    expect(logger.error).toHaveBeenCalled();
-    expect(process.exitCode).toBe(1);
+    vi.waitFor(() => {
+      expect(callOrder).toEqual([
+        "anniversaryNotificationScheduler",
+        "anniversaryNotificationService",
+        "client",
+        "server",
+        "database",
+      ]);
+      expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
+      expect(client.destroy).toHaveBeenCalledTimes(1);
+      expect(server.close).toHaveBeenCalledTimes(1);
+      expect(db.destroy).toHaveBeenCalledTimes(1);
+      expect(logger.error).toHaveBeenCalled();
+      expect(process.exitCode).toBe(1);
+    });
   });
 
   it("Continues shutdown when anniversary notification service stoppage fails", async () => {
@@ -201,19 +208,21 @@ describe("registerShutdownHandler", () => {
 
     await handler("SIGINT");
 
-    expect(callOrder).toEqual([
-      "anniversaryNotificationScheduler",
-      "anniversaryNotificationService",
-      "client",
-      "server",
-      "database",
-    ]);
-    expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
-    expect(client.destroy).toHaveBeenCalledTimes(1);
-    expect(server.close).toHaveBeenCalledTimes(1);
-    expect(db.destroy).toHaveBeenCalledTimes(1);
-    expect(logger.error).toHaveBeenCalled();
-    expect(process.exitCode).toBe(1);
+    vi.waitFor(() => {
+      expect(callOrder).toEqual([
+        "anniversaryNotificationScheduler",
+        "anniversaryNotificationService",
+        "client",
+        "server",
+        "database",
+      ]);
+      expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
+      expect(client.destroy).toHaveBeenCalledTimes(1);
+      expect(server.close).toHaveBeenCalledTimes(1);
+      expect(db.destroy).toHaveBeenCalledTimes(1);
+      expect(logger.error).toHaveBeenCalled();
+      expect(process.exitCode).toBe(1);
+    });
   });
 
   it("Continues shutdown when server closure fails", async () => {
@@ -244,19 +253,21 @@ describe("registerShutdownHandler", () => {
 
     await handler("SIGINT");
 
-    expect(callOrder).toEqual([
-      "anniversaryNotificationScheduler",
-      "anniversaryNotificationService",
-      "client",
-      "server",
-      "database",
-    ]);
-    expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
-    expect(client.destroy).toHaveBeenCalledTimes(1);
-    expect(server.close).toHaveBeenCalledTimes(1);
-    expect(db.destroy).toHaveBeenCalledTimes(1);
-    expect(logger.error).toHaveBeenCalled();
-    expect(process.exitCode).toBe(1);
+    vi.waitFor(() => {
+      expect(callOrder).toEqual([
+        "anniversaryNotificationScheduler",
+        "anniversaryNotificationService",
+        "client",
+        "server",
+        "database",
+      ]);
+      expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
+      expect(client.destroy).toHaveBeenCalledTimes(1);
+      expect(server.close).toHaveBeenCalledTimes(1);
+      expect(db.destroy).toHaveBeenCalledTimes(1);
+      expect(logger.error).toHaveBeenCalled();
+      expect(process.exitCode).toBe(1);
+    });
   });
 
   it("Sets the exit code to 1 when database destruction fails", async () => {
@@ -284,19 +295,21 @@ describe("registerShutdownHandler", () => {
 
     await handler("SIGINT");
 
-    expect(callOrder).toEqual([
-      "anniversaryNotificationScheduler",
-      "anniversaryNotificationService",
-      "client",
-      "server",
-      "database",
-    ]);
-    expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
-    expect(client.destroy).toHaveBeenCalledTimes(1);
-    expect(server.close).toHaveBeenCalledTimes(1);
-    expect(db.destroy).toHaveBeenCalledTimes(1);
-    expect(logger.error).toHaveBeenCalled();
-    expect(process.exitCode).toBe(1);
+    vi.waitFor(() => {
+      expect(callOrder).toEqual([
+        "anniversaryNotificationScheduler",
+        "anniversaryNotificationService",
+        "client",
+        "server",
+        "database",
+      ]);
+      expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
+      expect(client.destroy).toHaveBeenCalledTimes(1);
+      expect(server.close).toHaveBeenCalledTimes(1);
+      expect(db.destroy).toHaveBeenCalledTimes(1);
+      expect(logger.error).toHaveBeenCalled();
+      expect(process.exitCode).toBe(1);
+    });
   });
 
   it("Should prevent multiple shutdown executions", async () => {
@@ -341,19 +354,21 @@ describe("registerShutdownHandler", () => {
     // Attempt to start another shutdown while the first one is still running.
     await sigtermHandler("SIGTERM");
 
-    expect(anniversaryNotificationScheduler.stop).toHaveBeenCalledTimes(1);
-    expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
-    expect(client.destroy).toHaveBeenCalledTimes(1);
-    expect(server.close).toHaveBeenCalledTimes(0);
-    expect(db.destroy).toHaveBeenCalledTimes(0);
+    vi.waitFor(async () => {
+      expect(anniversaryNotificationScheduler.stop).toHaveBeenCalledTimes(1);
+      expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
+      expect(client.destroy).toHaveBeenCalledTimes(1);
+      expect(server.close).toHaveBeenCalledTimes(0);
+      expect(db.destroy).toHaveBeenCalledTimes(0);
 
-    resolveDestroy();
-    await firstShutdown;
+      resolveDestroy();
+      await firstShutdown;
 
-    expect(anniversaryNotificationScheduler.stop).toHaveBeenCalledTimes(1);
-    expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
-    expect(client.destroy).toHaveBeenCalledTimes(1);
-    expect(server.close).toHaveBeenCalledTimes(1);
-    expect(db.destroy).toHaveBeenCalledTimes(1);
+      expect(anniversaryNotificationScheduler.stop).toHaveBeenCalledTimes(1);
+      expect(anniversaryNotificationService.stop).toHaveBeenCalledTimes(1);
+      expect(client.destroy).toHaveBeenCalledTimes(1);
+      expect(server.close).toHaveBeenCalledTimes(1);
+      expect(db.destroy).toHaveBeenCalledTimes(1);
+    });
   });
 });

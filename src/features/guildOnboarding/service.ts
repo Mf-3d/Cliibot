@@ -20,8 +20,11 @@ export class GuildOnboardingService {
       await channel.send({
         embeds: [embed],
       });
-    } catch (err) {
-      this.logger.error(`Failed to send welcome message at ${guild.name} (${guild.id}): ${err}`);
+    } catch (error) {
+      this.logger.error(
+        "Failed to send welcome message at ${guild.name} (${guild.id}):",
+        error instanceof Error ? error : new Error(String(error))
+      );
     }
   }
 }

@@ -12,7 +12,6 @@
             "type": "string",
             "description": "記念日のID、一意の値。",
             "examples": ["the-start-of-bot-development"],
-            "uniqueItems": true,
             "minLength": 1
           },
           "name": {

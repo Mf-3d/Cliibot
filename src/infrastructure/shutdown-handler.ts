@@ -29,20 +29,23 @@ export function registerShutdownHandler(
 
     try {
       anniversaryNotificationScheduler.stop();
+      logger.info("Anniversary notification scheduler stopped.");
     } catch (error) {
-      logger.error("Failed to stop the anniversary notification scheduler:", String(error));
+      logger.error("Failed to stop anniversary notification scheduler:", String(error));
       hasShutdownError = true;
     }
 
     try {
       anniversaryNotificationService.stop();
+      logger.info("Anniversary notification service stopped.");
     } catch (error) {
-      logger.error("Failed to stop the anniversary notification service:", String(error));
+      logger.error("Failed to stop anniversary notification service:", String(error));
       hasShutdownError = true;
     }
 
     try {
       await client.destroy();
+      logger.info("Discord client destroyed.");
     } catch (error) {
       logger.error("Failed to destroy the Discord client:", String(error));
       hasShutdownError = true;
@@ -56,6 +59,7 @@ export function registerShutdownHandler(
             return;
           }
 
+          logger.info("HTTP server closed.");
           resolve();
         });
       });
@@ -66,11 +70,13 @@ export function registerShutdownHandler(
 
     try {
       await databaseConnection.destroy();
+      logger.info("Database connection destroyed.");
     } catch (error) {
       logger.error("Failed to close database:", String(error));
       hasShutdownError = true;
     }
 
     process.exitCode = hasShutdownError ? 1 : 0;
+    logger.info("Application shutdown complete.");
   }
 }

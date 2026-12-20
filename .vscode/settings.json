@@ -12,8 +12,9 @@
   "editor.tabSize": 2,
   "yaml.schemas": {
     "./schemas/anniversaries.schema.json": [
-      "data/anniversaries.yml",
-      "src/test/fixtures/anniversaries.yml"
+      "data/anniversaries/**/*.yml",
+      "tests/fixtures/anniversaries/*.yml",
+      "tests/fixtures/anniversaries-multiple/*.yml"
     ]
   },
   "github.copilot.enable": {

@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import type { Logger } from "@mf-3d/logger";
 import type { AnySchema, ValidateFunction } from "ajv";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import yaml from "yaml";
@@ -21,6 +22,31 @@ export type AnniversaryConfigFile = {
   anniversaries: AnniversaryConfig[];
 };
 
+type AnniversaryRepositoryOptions = {
+  logger: Logger;
+  configDirectory?: string;
+};
+
+async function findYamlFiles(directory: string): Promise<string[]> {
+  const entries = await fs.readdir(directory, {
+    withFileTypes: true,
+  });
+
+  const files: string[] = [];
+
+  for (const entry of entries) {
+    const entryPath = path.join(directory, entry.name);
+
+    if (entry.isDirectory()) {
+      files.push(...(await findYamlFiles(entryPath)));
+    } else if (entry.isFile() && path.extname(entry.name) === ".yml") {
+      files.push(entryPath);
+    }
+  }
+
+  return files.sort();
+}
+
 export class AnniversaryRepository {
   private constructor(private readonly anniversaries: Anniversary[]) {}
 
@@ -34,9 +60,10 @@ export class AnniversaryRepository {
     );
   }
 
-  static async create(
-    configPath = path.resolve(process.cwd(), "data/anniversaries.yml")
-  ): Promise<AnniversaryRepository> {
+  static async create({
+    logger,
+    configDirectory = path.resolve(process.cwd(), "data/anniversaries"),
+  }: AnniversaryRepositoryOptions): Promise<AnniversaryRepository> {
     const schemaPath = path.resolve(process.cwd(), "schemas/anniversaries.schema.json");
 
     const schemaText = await fs.readFile(schemaPath, "utf8");
@@ -47,24 +74,43 @@ export class AnniversaryRepository {
     const validate: ValidateFunction<AnniversaryConfigFile> =
       ajv.compile<AnniversaryConfigFile>(schema);
 
-    const configText = await fs.readFile(configPath, "utf8");
-    const parsedConfig: unknown = yaml.parse(configText);
+    const configFiles = await findYamlFiles(configDirectory);
 
-    if (!validate(parsedConfig)) {
-      throw new Error("Invalid anniversary configuration.");
+    if (configFiles.length === 0) {
+      logger.warn("No anniversary configuration files found.");
     }
 
-    const config = parsedConfig;
+    const parsedConfigs = await Promise.all(
+      configFiles.map(async (file) => {
+        const configText = await fs.readFile(file, "utf8");
+        let parsedConfig: unknown;
 
-    const ids = config.anniversaries.map(({ id }) => id);
+        try {
+          parsedConfig = yaml.parse(configText);
+        } catch (error) {
+          throw new Error(`Failed to parse anniversary configuration: ${file}`, {
+            cause: error,
+          });
+        }
+
+        if (!validate(parsedConfig)) {
+          const errors = validate.errors;
+
+          throw new Error(`Invalid anniversary configuration: ${file}\n${ajv.errorsText(errors)}`);
+        }
+
+        return parsedConfig;
+      })
+    );
+
+    const anniversaries: Anniversary[] = parsedConfigs.flatMap((config) =>
+      config.anniversaries.map((anniversary) => this.toAnniversary(anniversary))
+    );
+    const ids = anniversaries.map(({ id }) => id);
 
     if (new Set(ids).size !== ids.length) {
       throw new Error("Duplicate anniversary IDs found.");
     }
-
-    const anniversaries = config.anniversaries.map((config) =>
-      AnniversaryRepository.toAnniversary(config)
-    );
 
     return new AnniversaryRepository(anniversaries);
   }

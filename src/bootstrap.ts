@@ -103,7 +103,9 @@ async function setupBot(
   const client = createClient();
 
   // 記念日通知
-  const anniversaryRepository = await AnniversaryRepository.create();
+  const anniversaryRepository = await AnniversaryRepository.create({
+    logger,
+  });
   const anniversaryNotificationLogRepository = new AnniversaryNotificationLogRepository(database);
   const anniversaryNotificationService = new AnniversaryNotificationService(
     client,

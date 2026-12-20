@@ -94,9 +94,9 @@ export class AnniversaryRepository {
         }
 
         if (!validate(parsedConfig)) {
-          throw new Error(
-            `Invalid anniversary configuration: ${file}\n${ajv.errorsText(validate.errors)}`
-          );
+          const errors = validate.errors;
+
+          throw new Error(`Invalid anniversary configuration: ${file}\n${ajv.errorsText(errors)}`);
         }
 
         return parsedConfig;

@@ -54,7 +54,7 @@ npm start
 
 ## 📅 記念日の設定
 
-記念日は `data/anniversaries.yml` で管理します。
+記念日は `data/anniversaries` に配置されたYAMLファイルで管理します。
 
 設定ファイルはYAML形式です。登録内容はJSON Schemaによって検証され、記念日IDの重複も許可されません。
 

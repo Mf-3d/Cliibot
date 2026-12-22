@@ -1,12 +1,11 @@
 import type { Server } from "node:http";
 import type { Logger } from "@mf-3d/logger";
 import type { Client } from "discord.js";
-import type { Kysely } from "kysely";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AnniversaryNotificationScheduler } from "../features/anniversary/anniversary-notification/scheduler";
-import type { AnniversaryNotificationService } from "../features/anniversary/anniversary-notification/service";
-import type { Database } from "./database/schema";
-import { cleanupStartupResources } from "./startup-cleanup";
+import type { AnniversaryNotificationScheduler } from "../features/anniversary/anniversary-notification/scheduler.js";
+import type { AnniversaryNotificationService } from "../features/anniversary/anniversary-notification/service.js";
+import { cleanupStartupResources } from "./startup-cleanup.js";
+import { DatabaseConnection } from "./database/createDatabase.js";
 
 describe("cleanupStartupResources", () => {
   let callOrder: string[];
@@ -15,7 +14,7 @@ describe("cleanupStartupResources", () => {
   let anniversaryNotificationScheduler: AnniversaryNotificationScheduler;
   let client: Client;
   let server: Server;
-  let db: Kysely<Database>;
+  let db: DatabaseConnection;
   let logger: Logger;
 
   beforeEach(() => {
@@ -50,7 +49,7 @@ describe("cleanupStartupResources", () => {
       destroy: vi.fn(() => {
         callOrder.push("database");
       }),
-    } as unknown as Kysely<Database>;
+    } as unknown as DatabaseConnection;
 
     logger = {
       info: vi.fn(),

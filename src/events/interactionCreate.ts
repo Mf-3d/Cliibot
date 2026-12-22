@@ -1,36 +1,62 @@
 import type { Logger } from "@mf-3d/logger";
-import type { Client } from "discord.js";
+import { MessageFlags, type Client, type Interaction } from "discord.js";
+import type { ButtonHandler } from "@/commands/ButtonHandler.js";
 import type { Command } from "@/commands/Command.js";
 
-export function registerInteractionEvent(client: Client, logger: Logger, commands: Command[]) {
+export function registerInteractionEvent(
+  client: Client,
+  logger: Logger,
+  commands: Command[],
+  buttonHandlers: ButtonHandler[]
+) {
   client.on("interactionCreate", (interaction) => {
-    if (!interaction.isChatInputCommand()) return;
-
-    try {
-      const command = commands.find((c) => c.name === interaction.commandName);
-      void command?.execute(interaction);
-    } catch (error) {
-      logger.error(
-        `Failed to reply interaction: "${interaction.commandName}":`,
-        error instanceof Error ? error : new Error(String(error))
-      );
-
-      // interaction がすでに返信済みの場合は followUp を使う
-      if (interaction.replied || interaction.deferred) {
-        void interaction
-          .followUp({
-            content: "**🛑 エラーが発生しました**",
-            ephemeral: true,
-          })
-          .catch(() => {}); // ここでも失敗する可能性あり
-      } else {
-        void interaction
-          .reply({
-            content: "**🛑 エラーが発生しました**",
-            ephemeral: true,
-          })
-          .catch(() => {});
-      }
-    }
+    void handleInteraction(interaction, commands, buttonHandlers, logger);
   });
+}
+
+async function handleInteraction(
+  interaction: Interaction,
+  commands: Command[],
+  buttonHandlers: ButtonHandler[],
+  logger: Logger
+): Promise<void> {
+  if (!interaction.isChatInputCommand() && !interaction.isButton()) {
+    return;
+  }
+
+  try {
+    if (interaction.isChatInputCommand()) {
+      const command = commands.find((command) => command.name === interaction.commandName);
+
+      await command?.execute(interaction);
+      return;
+    }
+
+    if (interaction.isButton()) {
+      const handler = buttonHandlers.find((handler) => handler.customId === interaction.customId);
+
+      await handler?.execute(interaction);
+    }
+  } catch (error) {
+    logger.error(
+      "Failed to handle interaction:",
+      error instanceof Error ? error : new Error(String(error))
+    );
+
+    if (interaction.replied || interaction.deferred) {
+      await interaction
+        .followUp({
+          content: "**🛑 エラーが発生しました**",
+          flags: MessageFlags.Ephemeral,
+        })
+        .catch(() => {});
+    } else {
+      await interaction
+        .reply({
+          content: "**🛑 エラーが発生しました**",
+          flags: MessageFlags.Ephemeral,
+        })
+        .catch(() => {});
+    }
+  }
 }

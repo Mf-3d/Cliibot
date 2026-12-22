@@ -11,6 +11,8 @@ import {
 } from "./infrastructure/database/createDatabase.js";
 import { createMigrator, migrateDatabase } from "./infrastructure/database/migrateDatabase.js";
 import type { Database } from "./infrastructure/database/schema.js";
+import type { ButtonHandler } from "@/commands/ButtonHandler.js";
+import type { Command } from "@/commands/Command.js";
 
 import { registerClientReadyEvent } from "@/events/clientReady.js";
 import { registerGuildCreateEvent } from "@/events/guildCreate.js";
@@ -130,7 +132,8 @@ async function setupBot(
   const pingUseCase = new PingUseCase();
   const pingCommand = new PingCommand(client, pingUseCase, logger);
 
-  const commands = [aboutCommand, pingCommand];
+  const commands: Command[] = [aboutCommand, pingCommand];
+  const buttonHandlers: ButtonHandler[] = [];
 
   const guildOnboardingService = new GuildOnboardingService(logger);
   const guildOnBoardingUseCase = new GuildOnBoardingUseCase(guildOnboardingService);
@@ -148,7 +151,7 @@ async function setupBot(
       anniversaryNotificationScheduler.start();
     }
   );
-  registerInteractionEvent(client, logger, commands);
+  registerInteractionEvent(client, logger, commands, buttonHandlers);
   registerMessageCreateEvent(client, logger);
   registerGuildCreateEvent(guildOnBoardingUseCase, client, logger);
 

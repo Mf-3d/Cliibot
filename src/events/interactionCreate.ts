@@ -33,7 +33,11 @@ async function handleInteraction(
     }
 
     if (interaction.isButton()) {
-      const handler = buttonHandlers.find((handler) => handler.customId === interaction.customId);
+      const handler = buttonHandlers.find((handler) =>
+        typeof handler.customId === "string"
+          ? handler.customId === interaction.customId
+          : handler.customId.test(interaction.customId)
+      );
 
       await handler?.execute(interaction);
     }

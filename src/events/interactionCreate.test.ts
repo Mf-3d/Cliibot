@@ -1,8 +1,8 @@
 import type { Logger } from "@mf-3d/logger";
 import { MessageFlags, type Client, type Interaction } from "discord.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Command } from "@/commands/Command.js";
-import type { ButtonHandler } from "@/commands/ButtonHandler.js";
+import type { Command } from "../commands/Command.js";
+import type { ButtonHandler } from "../commands/ButtonHandler.js";
 import { registerInteractionEvent } from "./interactionCreate.js";
 
 describe("registerInteractionEvent()", () => {
@@ -254,5 +254,55 @@ describe("registerInteractionEvent()", () => {
     });
 
     expect(logger.error).toHaveBeenCalledOnce();
+  });
+
+  it("Should execute a handler when its RegExp customId matches", async () => {
+    const execute = vi.fn().mockResolvedValue(undefined);
+
+    const buttonHandlers: ButtonHandler[] = [
+      {
+        customId: /^anniversaries:(previous|next):(\d+)$/,
+        execute,
+      },
+    ];
+
+    registerInteractionEvent(client, logger, commands, buttonHandlers);
+
+    const interaction = {
+      isChatInputCommand: () => false,
+      isButton: () => true,
+      customId: "anniversaries:next:2",
+    };
+
+    interactionCallback?.(interaction as unknown as Interaction);
+
+    await vi.waitFor(() => {
+      expect(execute).toHaveBeenCalledOnce();
+    });
+
+    expect(execute).toHaveBeenCalledWith(interaction);
+  });
+
+  it("Should not execute a handler when its RegExp customId does not match", async () => {
+    const execute = vi.fn().mockResolvedValue(undefined);
+
+    const buttonHandlers: ButtonHandler[] = [
+      {
+        customId: /^anniversaries:(previous|next):(\d+)$/,
+        execute,
+      },
+    ];
+
+    registerInteractionEvent(client, logger, commands, buttonHandlers);
+
+    const interaction = {
+      isChatInputCommand: () => false,
+      isButton: () => true,
+      customId: "anniversaries:unknown:2",
+    };
+
+    interactionCallback?.(interaction as unknown as Interaction);
+
+    expect(execute).not.toHaveBeenCalled();
   });
 });

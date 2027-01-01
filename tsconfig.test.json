@@ -2,8 +2,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "composite": false,
-  "rootDir": ".",
-  "noEmit": true
+    "rootDir": ".",
+    "noEmit": true
   },
   "include": ["src/**/*.ts", "tests/**/*.ts", "package.json", "config.json"],
   "exclude": ["node_modules"]

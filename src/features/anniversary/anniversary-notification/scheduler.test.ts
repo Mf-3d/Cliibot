@@ -48,7 +48,7 @@ describe("AnniversaryNotificationScheduler", () => {
     it("Calls the notification service when the scheduled callback executes", async () => {
       scheduler.start();
 
-      const callback = scheduleMock.mock.calls[0][1];
+      const callback = scheduleMock.mock.calls[0]![1];
 
       await callback();
 

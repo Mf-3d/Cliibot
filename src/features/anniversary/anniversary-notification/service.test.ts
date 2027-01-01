@@ -1,11 +1,16 @@
 import type { Logger } from "@mf-3d/logger";
 import type { Client } from "discord.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { botMemberMock, channelMock, clientMock, guildMock } from "../../../../tests/mocks/discord";
-import type { Anniversary } from "../anniversary/model";
-import type { AnniversaryRepository } from "../anniversary/repository";
-import type { AnniversaryNotificationLogRepository } from "../anniversary-notification-log/repository";
-import { AnniversaryNotificationService } from "./service";
+import {
+  botMemberMock,
+  channelMock,
+  clientMock,
+  guildMock,
+} from "../../../../tests/mocks/discord.js";
+import type { Anniversary } from "../anniversary/model.js";
+import type { AnniversaryRepository } from "../anniversary/repository.js";
+import type { AnniversaryNotificationLogRepository } from "../anniversary-notification-log/repository.js";
+import { AnniversaryNotificationService } from "./service.js";
 
 describe("AnniversaryNotificationService", () => {
   let service: AnniversaryNotificationService;

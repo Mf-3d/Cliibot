@@ -9,7 +9,6 @@
       "@/*": ["./src/*"]
     },
     "resolveJsonModule": true,
-    "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,

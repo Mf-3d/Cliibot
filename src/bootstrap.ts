@@ -11,6 +11,8 @@ import {
 } from "./infrastructure/database/createDatabase.js";
 import { createMigrator, migrateDatabase } from "./infrastructure/database/migrateDatabase.js";
 import type { Database } from "./infrastructure/database/schema.js";
+import type { ButtonHandler } from "@/commands/ButtonHandler.js";
+import type { Command } from "@/commands/Command.js";
 
 import { registerClientReadyEvent } from "@/events/clientReady.js";
 import { registerGuildCreateEvent } from "@/events/guildCreate.js";
@@ -19,6 +21,9 @@ import { registerMessageCreateEvent } from "@/events/messageCreate.js";
 
 import { AboutCommand } from "@/features/about/command.js";
 import { AboutUseCase } from "@/features/about/usecase.js";
+import { AnniversariesButtonHandler } from "@/features/anniversaries/button-handler.js";
+import { AnniversariesCommand } from "@/features/anniversaries/command.js";
+import { AnniversariesUseCase } from "@/features/anniversaries/usecase.js";
 import { AnniversaryRepository } from "@/features/anniversary/anniversary/repository.js";
 import { AnniversaryNotificationScheduler } from "@/features/anniversary/anniversary-notification/scheduler.js";
 import { AnniversaryNotificationService } from "@/features/anniversary/anniversary-notification/service.js";
@@ -130,7 +135,12 @@ async function setupBot(
   const pingUseCase = new PingUseCase();
   const pingCommand = new PingCommand(client, pingUseCase, logger);
 
-  const commands = [aboutCommand, pingCommand];
+  const anniversariesUseCase = new AnniversariesUseCase(anniversaryRepository);
+  const anniversariesCommand = new AnniversariesCommand(anniversariesUseCase, logger);
+  const anniversariesButtonHandler = new AnniversariesButtonHandler(anniversariesUseCase, logger);
+
+  const commands: Command[] = [aboutCommand, pingCommand, anniversariesCommand];
+  const buttonHandlers: ButtonHandler[] = [anniversariesButtonHandler];
 
   const guildOnboardingService = new GuildOnboardingService(logger);
   const guildOnBoardingUseCase = new GuildOnBoardingUseCase(guildOnboardingService);
@@ -148,7 +158,7 @@ async function setupBot(
       anniversaryNotificationScheduler.start();
     }
   );
-  registerInteractionEvent(client, logger, commands);
+  registerInteractionEvent(client, logger, commands, buttonHandlers);
   registerMessageCreateEvent(client, logger);
   registerGuildCreateEvent(guildOnBoardingUseCase, client, logger);
 

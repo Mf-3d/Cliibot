@@ -12,19 +12,22 @@ const COLOR_STOPS = [
   { month: 1, day: 1, hue: 240 },
 ];
 
-export function getAnniversaryColor(date: Date): [number, number, number] {
+type AnniversaryDate = {
+  month: number;
+  day: number;
+};
+
+export function getAnniversaryColor(date: AnniversaryDate): [number, number, number] {
   const formatter = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Tokyo",
     year: "numeric",
-    month: "numeric",
-    day: "numeric",
   });
 
-  const parts = formatter.formatToParts(date);
+  const year = Number(
+    formatter.formatToParts(new Date()).find((part) => part.type === "year")?.value
+  );
 
-  const year = Number(parts.find((part) => part.type === "year")?.value);
-  const month = Number(parts.find((part) => part.type === "month")?.value);
-  const day = Number(parts.find((part) => part.type === "day")?.value);
+  const { month, day } = date;
 
   const startOfYear = Date.UTC(year, 0, 1);
   const currentDate = Date.UTC(year, month - 1, day);

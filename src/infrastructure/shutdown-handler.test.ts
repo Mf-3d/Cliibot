@@ -1,12 +1,11 @@
 import type { Server } from "node:http";
 import type { Logger } from "@mf-3d/logger";
 import type { Client } from "discord.js";
-import type { Kysely } from "kysely";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import type { AnniversaryNotificationScheduler } from "../features/anniversary/anniversary-notification/scheduler.js";
 import type { AnniversaryNotificationService } from "../features/anniversary/anniversary-notification/service.js";
-import type { Database } from "./database/schema.js";
 import { registerShutdownHandler } from "./shutdown-handler.js";
+import { DatabaseConnection } from "./database/createDatabase.js";
 
 const originalExitCode = process.exitCode;
 
@@ -23,7 +22,7 @@ describe("registerShutdownHandler", () => {
   let anniversaryNotificationScheduler: AnniversaryNotificationScheduler;
   let client: Client;
   let server: Server;
-  let db: Kysely<Database>;
+  let db: DatabaseConnection;
   let logger: Logger;
 
   beforeEach(() => {
@@ -59,7 +58,7 @@ describe("registerShutdownHandler", () => {
       destroy: vi.fn(() => {
         callOrder.push("database");
       }),
-    } as unknown as Kysely<Database>;
+    } as unknown as DatabaseConnection;
 
     logger = {
       info: vi.fn(),

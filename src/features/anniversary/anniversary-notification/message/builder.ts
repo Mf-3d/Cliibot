@@ -28,7 +28,12 @@ export function buildAnniversaryComponents(anniversary: Anniversary): ContainerB
     new TextDisplayBuilder().setContent(`-# <t:${Math.floor(Date.now() / 1000)}:s>`),
   ]);
 
-  container.setAccentColor(getAnniversaryColor(new Date()));
+  container.setAccentColor(
+    getAnniversaryColor({
+      month: new Date().getMonth() + 1,
+      day: new Date().getDate(),
+    })
+  );
 
   return container;
 }

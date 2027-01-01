@@ -33,7 +33,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.0",
     "@types/express": "^5.0.6",
-    "@types/node": "^26.6.10",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@typescript-eslint/eslint-plugin": "^8.72.0",
     "@typescript-eslint/parser": "^8.72.0",
@@ -45,10 +45,10 @@
     "eslint-plugin-prettier": "^5.5.7",
     "jiti": "^2.7.0",
     "prettier": "^3.9.10",
-    "tsc-alias": "^1.9.9",
-    "tsx": "^4.23.15",
+    "tsc-alias": "^1.9.13",
+    "tsx": "^4.23.18",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.72.2",
+    "typescript-eslint": "^8.79.0",
     "vitest": "^5.1.2"
   },
   "bugs": {

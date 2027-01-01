@@ -1,7 +1,6 @@
 import type { Logger } from "@mf-3d/logger";
 import { MessageFlags, type ChatInputCommandInteraction } from "discord.js";
-import { buildAnniversariesComponents } from "./components.js";
-import { formatAnniversaries } from "./format.js";
+import { buildAnniversariesResponse } from "./buildAnniversaryResponse.js";
 import type { AnniversariesUseCase } from "./usecase.js";
 import type { Command } from "@/commands/Command.js";
 
@@ -14,7 +13,7 @@ export class AnniversariesCommand implements Command {
     private readonly logger: Logger
   ) {}
 
-  async execute(interaction: ChatInputCommandInteraction) {
+  async execute(interaction: ChatInputCommandInteraction): Promise<void> {
     if (!interaction.guildId) {
       await interaction.reply({
         content: "😟 このコマンドはサーバー内でのみ使用できます。",
@@ -23,13 +22,30 @@ export class AnniversariesCommand implements Command {
       return;
     }
 
-    const anniversaries = this.useCase.getAnniversaries(interaction.guildId);
-    const viewModel = formatAnniversaries(anniversaries, 1);
-    const components = buildAnniversariesComponents(viewModel);
+    try {
+      const components = buildAnniversariesResponse(this.useCase, interaction.guildId, 1);
 
-    await interaction.reply({
-      components,
-      flags: MessageFlags.IsComponentsV2,
-    });
+      await interaction.reply({
+        components,
+        flags: MessageFlags.IsComponentsV2,
+      });
+    } catch (error) {
+      this.logger.error(
+        "Failed to execute AnniversariesCommand:",
+        error instanceof Error ? error : new Error(String(error))
+      );
+
+      if (interaction.replied || interaction.deferred) {
+        await interaction.followUp({
+          content: "🛑 エラーが発生しました",
+          flags: MessageFlags.Ephemeral,
+        });
+      } else {
+        await interaction.reply({
+          content: "🛑 エラーが発生しました",
+          flags: MessageFlags.Ephemeral,
+        });
+      }
+    }
   }
 }

@@ -16,7 +16,9 @@ export function buildAnniversariesComponents(view: AnniversariesViewModel) {
     components.push(
       new ContainerBuilder()
         .addTextDisplayComponents(
-          new TextDisplayBuilder().setContent(`**${item.date}** — ${item.name}`)
+          new TextDisplayBuilder().setContent(
+            `**${item.date}**: ${item.name} ${item.description ? `— ${item.description}` : ""}`
+          )
         )
         .setAccentColor(item.color)
     );
@@ -26,12 +28,14 @@ export function buildAnniversariesComponents(view: AnniversariesViewModel) {
     new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
         .setCustomId(`anniversaries:previous:${view.currentPage}`)
+        .setEmoji("⬅️")
         .setLabel("前のページ")
         .setStyle(ButtonStyle.Secondary)
         .setDisabled(view.currentPage <= 1),
 
       new ButtonBuilder()
         .setCustomId(`anniversaries:next:${view.currentPage}`)
+        .setEmoji("➡️")
         .setLabel("次のページ")
         .setStyle(ButtonStyle.Secondary)
         .setDisabled(view.currentPage >= view.totalPages)

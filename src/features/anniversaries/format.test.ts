@@ -26,33 +26,33 @@ describe("formatAnniversaries()", () => {
     expect(result.items[0].date).toBe("1月1日");
   });
 
-  it("Limits items to 10 per page", () => {
-    const anniversaries = Array.from({ length: 11 }, (_, index) => createAnniversary(index + 1));
+  it("Limits items to 5 per page", () => {
+    const anniversaries = Array.from({ length: 6 }, (_, index) => createAnniversary(index + 1));
 
     const result = formatAnniversaries(anniversaries, 1);
 
-    expect(result.items).toHaveLength(10);
+    expect(result.items).toHaveLength(5);
   });
 
   it("Formats the second page", () => {
-    const anniversaries = Array.from({ length: 11 }, (_, index) => createAnniversary(index + 1));
+    const anniversaries = Array.from({ length: 6 }, (_, index) => createAnniversary(index + 1));
 
     const result = formatAnniversaries(anniversaries, 2);
 
     expect(result.items).toHaveLength(1);
-    expect(result.items[0].name).toBe("記念日11");
+    expect(result.items[0].name).toBe("記念日6");
     expect(result.currentPage).toBe(2);
     expect(result.totalPages).toBe(2);
   });
 
   it("Clamps page to the last page", () => {
-    const anniversaries = Array.from({ length: 11 }, (_, index) => createAnniversary(index + 1));
+    const anniversaries = Array.from({ length: 6 }, (_, index) => createAnniversary(index + 1));
 
     const result = formatAnniversaries(anniversaries, 99);
 
     expect(result.currentPage).toBe(2);
     expect(result.items).toHaveLength(1);
-    expect(result.items[0].name).toBe("記念日11");
+    expect(result.items[0].name).toBe("記念日6");
   });
 
   it("Clamps page to the first page", () => {

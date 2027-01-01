@@ -4,10 +4,12 @@ import { MessageFlags, type ButtonInteraction } from "discord.js";
 import { AnniversariesButtonHandler } from "./button-handler.js";
 import { AnniversariesUseCase } from "./usecase.js";
 import { createAnniversary } from "../../../tests/helpers/createAnniversary.js";
+import { Logger } from "@mf-3d/logger";
 
 let useCase: AnniversariesUseCase;
 let interaction: ButtonInteraction;
 let handler: AnniversariesButtonHandler;
+let logger: Logger;
 
 beforeEach(() => {
   useCase = {
@@ -23,7 +25,14 @@ beforeEach(() => {
     reply: vi.fn().mockResolvedValue(undefined),
   } as unknown as ButtonInteraction;
 
-  handler = new AnniversariesButtonHandler(useCase);
+  logger = {
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+  } as unknown as Logger;
+
+  handler = new AnniversariesButtonHandler(useCase, logger);
 });
 
 describe("AnniversariesButtonHandler", () => {

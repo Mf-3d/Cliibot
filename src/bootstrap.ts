@@ -21,6 +21,9 @@ import { registerMessageCreateEvent } from "@/events/messageCreate.js";
 
 import { AboutCommand } from "@/features/about/command.js";
 import { AboutUseCase } from "@/features/about/usecase.js";
+import { AnniversariesButtonHandler } from "@/features/anniversaries/button-handler.js";
+import { AnniversariesCommand } from "@/features/anniversaries/command.js";
+import { AnniversariesUseCase } from "@/features/anniversaries/usecase.js";
 import { AnniversaryRepository } from "@/features/anniversary/anniversary/repository.js";
 import { AnniversaryNotificationScheduler } from "@/features/anniversary/anniversary-notification/scheduler.js";
 import { AnniversaryNotificationService } from "@/features/anniversary/anniversary-notification/service.js";
@@ -132,8 +135,12 @@ async function setupBot(
   const pingUseCase = new PingUseCase();
   const pingCommand = new PingCommand(client, pingUseCase, logger);
 
-  const commands: Command[] = [aboutCommand, pingCommand];
-  const buttonHandlers: ButtonHandler[] = [];
+  const anniversariesUseCase = new AnniversariesUseCase(anniversaryRepository);
+  const anniversariesCommand = new AnniversariesCommand(anniversariesUseCase, logger);
+  const anniversariesButtonHandler = new AnniversariesButtonHandler(anniversariesUseCase, logger);
+
+  const commands: Command[] = [aboutCommand, pingCommand, anniversariesCommand];
+  const buttonHandlers: ButtonHandler[] = [anniversariesButtonHandler];
 
   const guildOnboardingService = new GuildOnboardingService(logger);
   const guildOnBoardingUseCase = new GuildOnBoardingUseCase(guildOnboardingService);

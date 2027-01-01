@@ -2,7 +2,7 @@ import type { Anniversary } from "../anniversary/anniversary/model.js";
 import { getAnniversaryColor } from "../anniversary/anniversary-notification/message/color.js";
 import type { AnniversariesViewModel } from "./types.js";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 5;
 
 export function formatAnniversaries(
   anniversaries: Anniversary[],
@@ -17,6 +17,7 @@ export function formatAnniversaries(
   const items = pageItems.map((anniversary) => ({
     name: anniversary.name,
     date: `${anniversary.date.month}月${anniversary.date.day}日`,
+    description: anniversary.description,
     color: getAnniversaryColor(anniversary.date),
   }));
 
